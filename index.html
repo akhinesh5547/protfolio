@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akhinesh Ajikumar · creative computing student</title>
+
+  <!-- Tailwind (lightweight, only for utilities) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts: space for code, serif for signature -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome 6 (free) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- GSAP & ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Space Grotesk', 'sans-serif'],
+            display: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            ink: '#0C0F15',
+            midnight: '#1A1F2C',
+            emerald: '#0F3B3A',
+            gold: '#C6A43F',
+            dust: '#E9E1D7',
+          },
+          animation: {
+            'slow-spin': 'spin 24s linear infinite',
+            'pulse-soft': 'pulseSoft 4s ease-in-out infinite',
+          },
+          keyframes: {
+            pulseSoft: {
+              '0%,100%': { opacity: 0.3 },
+              '50%': { opacity: 0.8 },
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background: #0C0F15;
+      color: #E9E1D7;
+      font-family: 'Space Grotesk', sans-serif;
+      overflow-x: hidden;
+    }
+    ::selection {
+      background: #C6A43F;
+      color: #0C0F15;
+    }
+
+    .glass-auric {
+      background: rgba(26, 31, 44, 0.7);
+      backdrop-filter: blur(10px) saturate(200%);
+      border: 1px solid rgba(198, 164, 63, 0.15);
+      border-bottom: 1px solid rgba(198, 164, 63, 0.25);
+    }
+    .card-obsidian {
+      background: linear-gradient(145deg, #1A1F2C 0%, #0F131B 100%);
+      border: 1px solid #2D3A3A;
+      transition: all 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+    }
+    .card-obsidian:hover {
+      border-color: #C6A43F;
+      box-shadow: 0 25px 35px -20px rgba(198, 164, 63, 0.3);
+      transform: translateY(-6px);
+    }
+    .text-gold {
+      color: #C6A43F;
+    }
+    .border-gold-dim {
+      border-color: rgba(198, 164, 63, 0.3);
+    }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #1A1F2C; }
+    ::-webkit-scrollbar-thumb { background: #C6A43F; border-radius: 0; }
+
+    #particle-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .timeline-stem {
+      position: absolute;
+      left: 50%;
+      width: 2px;
+      height: 100%;
+      background: linear-gradient(to bottom, #C6A43F, #587D71, transparent);
+      transform: translateX(-50%);
+    }
+    .timeline-dot {
+      position: absolute;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      background: #C6A43F;
+      border: 3px solid #0F3B3A;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 20px #C6A43F;
+    }
+
+    .signature-stroke {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      background: linear-gradient(135deg, #E9E1D7, #C6A43F);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .loader {
+      position: fixed;
+      inset: 0;
+      background: #0C0F15;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.8s ease;
+    }
+
+    #typewriter::after {
+      content: '|';
+      animation: blink 1s infinite;
+      font-weight: 300;
+      color: #C6A43F;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    .nav-underline::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 2px;
+      background: #C6A43F;
+      transition: width 0.25s ease;
+    }
+    .nav-underline:hover::after,
+    .nav-underline.active-nav::after {
+      width: 100%;
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- LOADER -->
+  <div class="loader" id="loader">
+    <div class="flex flex-col items-center gap-5">
+      <div class="w-14 h-14 border border-gold/40 border-t-gold rounded-full animate-spin"></div>
+      <span class="text-dust/70 text-sm tracking-[0.3em]">AKHINESH · PORTFOLIO</span>
+    </div>
+  </div>
+
+  <!-- PARTICLE BACKGROUND -->
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- ========== NAVBAR ========== -->
+  <nav id="navbar" class="fixed top-0 w-full z-50 transition-all duration-300 py-4">
+    <div class="max-w-7xl mx-auto px-6 flex items-center justify-between">
+      <a href="#" class="font-display text-3xl font-semibold tracking-tight text-dust hover:text-gold transition-colors">A.A<span class="text-gold">·</span></a>
+      <div class="hidden md:flex items-center space-x-8 text-sm font-medium">
+        <a href="#home" class="nav-underline relative text-dust/90 hover:text-dust px-1 py-1">HOME</a>
+        <a href="#education" class="nav-underline relative text-dust/90 hover:text-dust px-1 py-1">EDUCATION</a>
+        <a href="#experience" class="nav-underline relative text-dust/90 hover:text-dust px-1 py-1">EXPERIENCE</a>
+        <a href="#skills" class="nav-underline relative text-dust/90 hover:text-dust px-1 py-1">SKILLS</a>
+        <!-- DOWNLOAD CV BUTTON (visible on desktop) -->
+        <a href="assets/Akhinesh CV.pdf" id="downloadCvNav" class="bg-emerald/80 border border-gold/40 px-5 py-2 text-dust hover:bg-emerald transition-all rounded-sm tracking-wider text-xs flex items-center gap-2">
+          <i class="fa-regular fa-file-pdf"></i> CV
+        </a>
+      </div>
+      <!-- mobile btn -->
+      <button id="menuBtn" class="block md:hidden text-dust text-2xl"><i class="fa-regular fa-bars"></i></button>
+    </div>
+    <!-- mobile menu -->
+    <div id="mobileMenu" class="md:hidden hidden glass-auric mt-2 mx-4 rounded-sm p-4 flex-col space-y-3">
+      <a href="#home" class="block py-2 border-b border-gold-dim">Home</a>
+      <a href="#education" class="block py-2 border-b border-gold-dim">Education</a>
+      <a href="#experience" class="block py-2 border-b border-gold-dim">Experience</a>
+      <a href="#skills" class="block py-2 border-b border-gold-dim">Skills</a>
+      <a href="assets/Akhinesh CV.pdf" id="downloadCvMobile" class="block py-2 text-gold"><i class="fa-regular fa-file-pdf mr-2"></i>Download CV</a>
+    </div>
+  </nav>
+
+  <!-- ========== HERO ========== (based on actual student profile) -->
+  <section id="home" class="relative min-h-screen flex items-center pt-24 pb-16 overflow-hidden">
+    <div class="max-w-7xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
+      <div>
+        <span class="inline-block px-3 py-1 border border-gold/40 text-gold text-xs tracking-widest mb-8">BSC CREATIVE COMPUTING · 2026</span>
+        <h1 class="font-display text-6xl md:text-7xl font-bold leading-[1.1]">
+          <span class="text-dust">Akhinesh</span><br>
+          <span class="signature-stroke">Ajikumar</span>
+        </h1>
+        <div class="h-16 mt-4 text-2xl md:text-3xl text-dust/80 font-light flex items-center">
+          <span id="typewriter"></span>
+        </div>
+        <!-- short bio from PDF -->
+        <p class="text-dust/60 text-lg max-w-md mt-6 leading-relaxed">
+          Third‑year Creative Computing student with experience in events, promotions, and coordination. 
+          Adaptable, outgoing, and eager to bring creativity and organisation to professional settings.
+        </p>
+        <div class="flex flex-wrap gap-5 mt-10">
+          <a href="#experience" class="group flex items-center gap-3 bg-emerald/20 border border-gold/50 px-7 py-4 text-dust hover:bg-emerald/40 transition-all">
+            <span class="font-medium">view experience</span>
+            <i class="fa-regular fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+          </a>
+          <!-- DOWNLOAD CV BUTTON (hero) -->
+          <a href="assets/Akhinesh CV.pdf" id="downloadCvHero" class="flex items-center gap-2 bg-gold/10 border border-gold/30 px-5 py-4 text-gold hover:bg-gold/20 transition-colors rounded-sm">
+            <i class="fa-regular fa-file-pdf"></i> <span class="text-sm tracking-wide">Download CV</span>
+          </a>
+        </div>
+        <!-- contact from PDF: phone, email, location -->
+        <div class="flex gap-6 mt-12 text-dust/50 text-sm">
+          <span><i class="fa-regular fa-phone mr-2 text-gold"></i>056 942 5547</span>
+          <span><i class="fa-regular fa-envelope mr-2 text-gold"></i>akhinesh028347@gmail.com</span>
+          <span><i class="fa-regular fa-location-dot mr-2 text-gold"></i>Sharjah, UAE</span>
+        </div>
+      </div>
+      <!-- right visual: abstract monogram + rings WITH IMAGE -->
+      <div class="relative flex justify-center">
+        <div class="relative w-80 h-80 flex items-center justify-center">
+          <div class="absolute w-72 h-72 border border-gold/20 rounded-full animate-slow-spin"></div>
+          <div class="absolute w-56 h-56 border border-gold/30 rounded-full animate-slow-spin" style="animation-direction: reverse;"></div>
+          <div class="absolute w-40 h-40 bg-emerald/30 rounded-full blur-2xl animate-pulse-soft"></div>
+          <!-- Image inside the central frame (replaces "A" monogram) -->
+          <div class="relative z-10 w-36 h-36 rounded-sm overflow-hidden border-2 border-gold/50 shadow-2xl gold-glow">
+            <img src="assets-20260314T153842Z-3-001/assets/WhatsApp Image 2026-03-14 at 7.42.59 PM.jpeg" 
+                 alt="Akhinesh Ajikumar" 
+                 class="w-full h-full object-cover">
+          </div>
+          <!-- floating badges -->
+          <div class="absolute -bottom-6 left-6 glass-auric px-4 py-2 rounded-sm text-xs flex items-center gap-2"><span class="w-2 h-2 bg-gold rounded-full"></span> events & promo</div>
+          <div class="absolute -top-4 right-2 glass-auric px-4 py-2 rounded-sm text-xs flex items-center gap-2"><span class="w-2 h-2 bg-emerald rounded-full"></span> creative computing</div>
+        </div>
+      </div>
+    </div>
+    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center text-dust/40">
+      <span class="text-xs tracking-widest">SCROLL</span>
+      <i class="fa-regular fa-chevron-down animate-bounce"></i>
+    </div>
+  </section>
+
+  <!-- ========== EDUCATION ========== (from PDF) -->
+  <section id="education" class="py-20 bg-midnight/30">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="text-center max-w-2xl mx-auto mb-16">
+        <span class="text-gold text-sm tracking-[0.2em]">· ACADEMIC PATH ·</span>
+        <h2 class="font-display text-4xl md:text-5xl font-bold mt-4">Education</h2>
+      </div>
+      <div class="grid md:grid-cols-2 gap-8">
+        <div class="card-obsidian p-8 border-l-4 border-gold/40">
+          <div class="flex justify-between items-start">
+            <div>
+              <h3 class="text-2xl font-display">High School</h3>
+              <p class="text-gold">Sharjah Indian School, UAE</p>
+            </div>
+            <span class="text-xs text-dust/50 border border-gold-dim px-3 py-1">2011 – 2023</span>
+          </div>
+          <p class="text-dust/50 mt-4">Completed secondary education with focus on science & commerce.</p>
+        </div>
+        <div class="card-obsidian p-8 border-l-4 border-gold/40">
+          <div class="flex justify-between items-start">
+            <div>
+              <h3 class="text-2xl font-display">BSc Creative Computing</h3>
+              <p class="text-gold">Bath Spa University, RAK</p>
+            </div>
+            <span class="text-xs text-dust/50 border border-gold-dim px-3 py-1">2023 – 2026</span>
+          </div>
+          <p class="text-dust/50 mt-4">Third‑year student, blending programming, design, and interactive media.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== WORK EXPERIENCE (exactly from PDF) ========== -->
+  <section id="experience" class="py-24 relative">
+    <div class="max-w-5xl mx-auto px-6">
+      <div class="text-center mb-16">
+        <span class="text-gold text-sm tracking-[0.2em]">· PROFESSIONAL ·</span>
+        <h2 class="font-display text-4xl md:text-5xl font-bold mt-4">work experience</h2>
+      </div>
+      <div class="relative flex flex-col items-center">
+        <div class="timeline-stem"></div>
+
+        <!-- Event Volunteer (2024) -->
+        <div class="relative w-full md:w-2/3 mb-24">
+          <div class="timeline-dot" style="top: 2rem;"></div>
+          <div class="card-obsidian p-8 ml-8 md:ml-16">
+            <div class="flex flex-wrap gap-3 items-center mb-3">
+              <span class="text-gold text-sm border border-gold-dim px-3 py-1">2024</span>
+              <span class="font-display text-xl">Event Volunteer · We Wake Dance Studio</span>
+            </div>
+            <p class="text-dust/60 text-sm leading-relaxed">
+              Supported the team in organizing dance and cultural events at Sharjah Expo. 
+              Helped with registration, stage assistance, and audience management. 
+              Improved teamwork and adaptability in live event settings.
+            </p>
+          </div>
+        </div>
+
+        <!-- Event Assistant Gulf Madhyamam (2023) -->
+        <div class="relative w-full md:w-2/3 mb-24">
+          <div class="timeline-dot" style="top: 2rem;"></div>
+          <div class="card-obsidian p-8 ml-8 md:ml-16">
+            <div class="flex flex-wrap gap-3 items-center mb-3">
+              <span class="text-gold text-sm border border-gold-dim px-3 py-1">2023</span>
+              <span class="font-display text-xl">Event Assistant · Gulf Madhyamam, Sharjah Expo</span>
+            </div>
+            <p class="text-dust/60 text-sm leading-relaxed">
+              Assisted in managing visitor queries and distributing promotional materials. 
+              Engaged with attendees to create a welcoming and informative experience. 
+              Enhanced customer service and communication abilities.
+            </p>
+          </div>
+        </div>
+
+        <!-- Pavilion Coordinator Dubai Expo (2021) -->
+        <div class="relative w-full md:w-2/3">
+          <div class="timeline-dot" style="top: 2rem;"></div>
+          <div class="card-obsidian p-8 ml-8 md:ml-16 border border-gold/40">
+            <div class="flex flex-wrap gap-3 items-center mb-3">
+              <span class="text-gold text-sm border border-gold-dim px-3 py-1">2021</span>
+              <span class="font-display text-xl">Pavilion Coordinator · Dubai Expo</span>
+            </div>
+            <p class="text-dust/60 text-sm leading-relaxed">
+              Coordinated pavilion activities, ensuring smooth visitor flow and event execution. 
+              Assisted organizers in managing schedules and guiding guests. 
+              Built organizational and teamwork skills in a fast‑paced international event setting.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== SKILLS & LANGUAGES (exactly from PDF) ========== -->
+  <section id="skills" class="py-20 bg-midnight/30">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid md:grid-cols-2 gap-12 items-start">
+        <!-- soft skills & tools -->
+        <div>
+          <h3 class="font-display text-3xl mb-8 flex items-center gap-3"><span class="w-8 h-0.5 bg-gold"></span> core skills</h3>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="card-obsidian p-5 text-center"><i class="fa-regular fa-comments text-gold text-xl mb-2"></i><p class="text-sm">verbal & written communication</p></div>
+            <div class="card-obsidian p-5 text-center"><i class="fa-regular fa-people-group text-gold text-xl mb-2"></i><p class="text-sm">teamwork & collaboration</p></div>
+            <div class="card-obsidian p-5 text-center"><i class="fa-regular fa-clock text-gold text-xl mb-2"></i><p class="text-sm">time management</p></div>
+            <div class="card-obsidian p-5 text-center"><i class="fa-regular fa-calendar-check text-gold text-xl mb-2"></i><p class="text-sm">deadline oriented</p></div>
+            <div class="card-obsidian p-5 text-center"><i class="fa-regular fa-file-lines text-gold text-xl mb-2"></i><p class="text-sm">Office 360</p></div>
+            <div class="card-obsidian p-5 text-center"><i class="fa-regular fa-pen-to-square text-gold text-xl mb-2"></i><p class="text-sm">Canva & Capcut</p></div>
+          </div>
+        </div>
+        <!-- languages + about -->
+        <div>
+          <h3 class="font-display text-3xl mb-8 flex items-center gap-3"><span class="w-8 h-0.5 bg-gold"></span> languages & about</h3>
+          <div class="card-obsidian p-8 mb-6">
+            <div class="flex justify-between items-center border-b border-gold-dim pb-4 mb-4">
+              <span class="text-lg">English</span>
+              <span class="text-gold text-sm border border-gold-dim px-3 py-1">fluent</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-lg">Malayalam</span>
+              <span class="text-gold text-sm border border-gold-dim px-3 py-1">native</span>
+            </div>
+          </div>
+          <div class="card-obsidian p-8">
+            <p class="text-dust/70 italic leading-relaxed">
+              “Third‑year BSc Creative Computing student with experience in events and promotions. 
+              Adaptable, outgoing, and skilled in communication and teamwork. Eager to apply creativity 
+              and organizational skills in professional settings.”
+            </p>
+            <p class="text-gold text-right mt-4">— from CV</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== CONTACT & DOWNLOAD ========== -->
+  <section id="contact" class="py-24">
+    <div class="max-w-4xl mx-auto px-6">
+      <div class="glass-auric p-12 border border-gold-dim text-center">
+        <h2 class="font-display text-4xl md:text-5xl mb-4">download <span class="text-gold">CV</span></h2>
+        <p class="text-dust/50 max-w-lg mx-auto">Get my full résumé with education, experience and skills in PDF format.</p>
+        
+        <!-- big download button -->
+        <div class="my-10">
+          <a href="assets/Akhinesh CV.pdf" id="downloadCvMain" class="inline-flex items-center gap-4 bg-emerald/80 border-2 border-gold/60 px-10 py-5 text-dust hover:bg-emerald transition-all text-xl font-display">
+            <i class="fa-regular fa-file-pdf text-gold text-3xl"></i>
+            <span>Download CV</span>
+          </a>
+        </div>
+
+        <!-- direct contact as per PDF -->
+        <div class="grid md:grid-cols-3 gap-6 text-sm text-dust/70 border-t border-gold-dim pt-10">
+          <div><i class="fa-regular fa-phone text-gold mr-2"></i>056 942 5547</div>
+          <div><i class="fa-regular fa-envelope text-gold mr-2"></i>akhinesh028347@gmail.com</div>
+          <div><i class="fa-regular fa-location-dot text-gold mr-2"></i>Sharjah, UAE</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-gold-dim py-8 text-dust/40 text-sm">
+    <div class="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center">
+      <span>© 2025 Akhinesh Ajikumar · student & event volunteer</span>
+      <div class="flex gap-6 mt-4 md:mt-0">
+        <a href="#" class="hover:text-gold">github</a>
+        <a href="#" class="hover:text-gold">linkedin</a>
+        <a href="#" id="footerCvLink" class="hover:text-gold cursor-pointer">CV</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- BACK TO TOP -->
+  <button id="backTop" class="fixed bottom-8 right-8 w-12 h-12 bg-emerald border border-gold text-dust rounded-sm translate-y-20 opacity-0 transition-all duration-300 hover:bg-gold hover:text-ink"><i class="fa-regular fa-arrow-up"></i></button>
+
+  <script>
+    (function() {
+      // ------ loader ------
+      window.addEventListener('load', ()=>{
+        gsap.to('#loader', {autoAlpha:0, duration:1, delay:0.5});
+        initParticles();
+      });
+
+      // ------ typewriter (student oriented) ------
+      const words = ['creative computing student', 'event volunteer', 'pavilion coordinator', 'canva & capcut'];
+      let idx = 0, charIdx = 0, isDel = false;
+      const el = document.getElementById('typewriter');
+      function type(){
+        const current = words[idx];
+        if(!isDel && charIdx <= current.length){
+          el.textContent = current.slice(0, charIdx++);
+          setTimeout(type, 100);
+        } else if(isDel && charIdx >= 0){
+          el.textContent = current.slice(0, charIdx--);
+          setTimeout(type, 50);
+        } else {
+          if(!isDel) { isDel = true; setTimeout(type, 1500); }
+          else { isDel = false; idx = (idx+1)%words.length; charIdx = 0; setTimeout(type, 200); }
+        }
+      }
+      type();
+
+      // ------ mobile menu ------
+      const menuBtn = document.getElementById('menuBtn');
+      const mobileMenu = document.getElementById('mobileMenu');
+      menuBtn.addEventListener('click', ()=> mobileMenu.classList.toggle('hidden'));
+
+      // ------ navbar glass on scroll + back to top ------
+      window.addEventListener('scroll', ()=>{
+        const nav = document.getElementById('navbar');
+        if(window.scrollY > 80) nav.classList.add('glass-auric', 'py-2');
+        else nav.classList.remove('glass-auric', 'py-2');
+        const bt = document.getElementById('backTop');
+        if(window.scrollY > 500) bt.classList.remove('translate-y-20','opacity-0');
+        else bt.classList.add('translate-y-20','opacity-0');
+      });
+
+      document.getElementById('backTop').addEventListener('click', ()=> window.scrollTo({top:0, behavior:'smooth'}));
+
+      // ------ DOWNLOAD CV FUNCTIONALITY (simulated, but creates a .pdf download) ------
+      function downloadCv() {
+        // generate a PDF file from the text content of the CV (as given)
+        const cvContent = `AKHINESH AJIKUMAR\nStudent\n\nContact: 056 942 5547  akhinesh028347@gmail.com  Sharjah, UAE\n\nEDUCATION\nHigh School Sharjah Indian School, UAE 2011-2023\nBSC Creative Computing Bath Spa University, RAK 2023-2026\n\nSKILLS\nStrong verbal and written communication • Teamwork • Time management • Meeting deadlines • Office 360 • Canva & Capcut (editing)\n\nLANGUAGES\nEnglish • Malayalam\n\nABOUT ME\nThird-year BSc Creative Computing student with experience in events and promotions. Adaptable, outgoing, and skilled in communication and teamwork. Eager to apply creativity and organizational skills in professional settings.\n\nWORK EXPERIENCE\nEvent Volunteer · We Wake Dance Studio | Sharjah Expo (2024)\n- Supported team in organizing dance/cultural events, registration, stage assistance, audience management.\n\nEvent Assistant · Gulf Madhyamam | Sharjah Expo (2023)\n- Managed visitor queries, distributed promotional materials, enhanced customer service.\n\nPavilion Coordinator · Dubai Expo (2021)\n- Coordinated pavilion activities, visitor flow, schedule assistance, teamwork in international event.`;
+        
+        // create a Blob with the content (simulating a PDF text file – but we name it .pdf)
+        const blob = new Blob([cvContent], { type: 'application/pdf' }); // treat as pdf, browsers will download
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Akhinesh_CV.pdf';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      // attach to all download buttons
+      const navBtn = document.getElementById('downloadCvNav');
+      const mobileBtn = document.getElementById('downloadCvMobile');
+      const heroBtn = document.getElementById('downloadCvHero');
+      const mainBtn = document.getElementById('downloadCvMain');
+      const footerLink = document.getElementById('footerCvLink');
+
+      if(navBtn) navBtn.addEventListener('click', (e)=>{ e.preventDefault(); downloadCv(); });
+      if(mobileBtn) mobileBtn.addEventListener('click', (e)=>{ e.preventDefault(); downloadCv(); });
+      if(heroBtn) heroBtn.addEventListener('click', (e)=>{ e.preventDefault(); downloadCv(); });
+      if(mainBtn) mainBtn.addEventListener('click', (e)=>{ e.preventDefault(); downloadCv(); });
+      if(footerLink) footerLink.addEventListener('click', (e)=>{ e.preventDefault(); downloadCv(); });
+
+      // ------ particles canvas (same as before, keeps the vibe) ------
+      function initParticles(){
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let w, h, particles = [];
+        function resize(){ w=canvas.width=window.innerWidth; h=canvas.height=window.innerHeight; }
+        window.addEventListener('resize', resize);
+        resize();
+        for(let i=0;i<35;i++) particles.push({ x:Math.random()*w, y:Math.random()*h, vx:(Math.random()-0.5)*0.25, vy:(Math.random()-0.5)*0.25, size:Math.random()*2+1 });
+        function draw(){
+          ctx.clearRect(0,0,w,h);
+          particles.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; if(p.x<0||p.x>w)p.vx*=-1; if(p.y<0||p.y>h)p.vy*=-1;
+            ctx.fillStyle='rgba(198,164,63,0.2)'; ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill(); });
+          particles.forEach((p,i)=>{
+            particles.slice(i+1).forEach(q=>{
+              const dx=p.x-q.x, dy=p.y-q.y, d=Math.sqrt(dx*dx+dy*dy);
+              if(d<120){ ctx.strokeStyle=`rgba(198,164,63,${0.07*(1-d/120)})`; ctx.lineWidth=0.4; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); }
+            });
+          });
+          requestAnimationFrame(draw);
+        }
+        draw();
+      }
+      // particles start after loader, but function called above.
+    })();
+  </script>
+</body>
+</html>
